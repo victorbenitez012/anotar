@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Anotar">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#181b22">
+<meta name="robots" content="noindex">
+<link rel="apple-touch-icon" href="icono.png">
+<title>Anotar</title>
+<style>
+  :root{--fondo:#181b22;--caja:#222632;--borde:#323848;--texto:#e8eaf0;--suave:#9aa3b5;--verde:#4fd18b;--rojo:#ff6b6b;--acento:#6ea8ff}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--fondo);color:var(--texto);font:17px/1.4 -apple-system,system-ui,sans-serif;
+       padding:max(14px,env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom))}
+  h1{font-size:20px;margin:4px 0 12px;display:flex;justify-content:space-between;align-items:center}
+  .caja{background:var(--caja);border:1px solid var(--borde);border-radius:14px;padding:14px;margin-bottom:12px}
+  textarea,input,select{width:100%;font:inherit;font-size:17px;color:var(--texto);background:var(--fondo);border:1px solid var(--borde);
+       border-radius:10px;padding:11px}
+  textarea{min-height:84px;resize:none}
+  label{display:block;font-size:13px;color:var(--suave);margin:10px 0 4px}
+  button{font:inherit;font-weight:600;border:0;border-radius:12px;padding:14px;width:100%;background:var(--acento);color:#0d1420}
+  button.gris{background:var(--borde);color:var(--texto)}
+  button:disabled{opacity:.5}
+  .dos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .tipo{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px}
+  .tipo button{padding:10px;background:var(--fondo);color:var(--suave);border:1px solid var(--borde)}
+  .tipo button.si{background:var(--rojo);color:#200}
+  .tipo button.si.ing{background:var(--verde);color:#021}
+  .monto{font-size:28px;font-weight:700;text-align:right}
+  .pista{font-size:13px;color:var(--suave)}
+  .item{display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--borde);font-size:15px}
+  .item:first-child{border-top:0}
+  .item .t{flex:1;min-width:0}
+  .item .t div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .item b.ing{color:var(--verde)}
+  .x{width:auto;padding:6px 10px;background:none;color:var(--suave);font-size:18px}
+  #aviso{position:fixed;left:14px;right:14px;bottom:calc(16px + env(safe-area-inset-bottom));background:#0d1420;border:1px solid var(--acento);
+         border-radius:12px;padding:12px;display:none;text-align:center}
+  a{color:var(--acento)}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<h1>📝 Anotar <span class="pista" id="estado"></span></h1>
+
+<!-- configuración (una sola vez) -->
+<div id="vConfig" class="caja" hidden>
+  <p style="margin-top:0">Primera vez en este celu. Va todo cifrado con la <b>contraseña del respaldo</b> del balance.</p>
+  <label>Token de GitHub (fine-grained, solo el repo <code>balance-sync</code>)</label>
+  <input id="cToken" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…">
+  <label>Contraseña del respaldo</label>
+  <input id="cClave" type="password" autocomplete="current-password">
+  <label>Repo</label>
+  <input id="cRepo" autocapitalize="off" spellcheck="false" value="victorbenitez012/balance-sync">
+  <p class="pista">Quedan guardados solo en este celu. Si lo perdés, borrá el token en GitHub y listo.</p>
+  <button id="cGuardar">Probar y guardar</button>
+</div>
+
+<!-- carga -->
+<div id="vCarga" hidden>
+  <div class="caja">
+    <textarea id="frase" placeholder="Tocá el 🎤 del teclado y decí: gasté 3500 en el súper con efectivo"></textarea>
+  </div>
+  <div class="caja" id="ficha" hidden>
+    <div class="tipo"><button data-t="gasto">− Gasto</button><button data-t="ingreso">+ Ingreso</button></div>
+    <div class="dos">
+      <div><label>Monto</label><input id="fMonto" class="monto" inputmode="decimal"></div>
+      <div><label>Moneda</label><select id="fMoneda"><option>ARS</option><option>USD</option></select></div>
+    </div>
+    <label>Qué fue</label><input id="fDesc">
+    <label>Categoría</label><select id="fCat"></select>
+    <label>De dónde salió / a dónde entró</label><select id="fCuenta"></select>
+    <label>Fecha</label><input id="fFecha" type="date">
+    <label style="display:flex;gap:8px;align-items:center;color:var(--texto);font-size:15px">
+      <input type="checkbox" id="fAjustar" checked style="width:auto"> Descontar/sumar al saldo de esa cuenta</label>
+    <div class="dos" style="margin-top:14px"><button class="gris" id="fLimpiar">Borrar</button><button id="fAnotar">✅ Anotar</button></div>
+  </div>
+  <div class="caja"><div class="pista" style="margin-bottom:4px">Últimas cargas</div><div id="lista"></div></div>
+  <p class="pista" style="text-align:center">⏳ en el celu · ☁️ subido, esperando la PC · ✅ ya está en el balance<br>
+    <a href="#" id="salir">Cambiar token o contraseña</a></p>
+</div>
+<div id="aviso"></div>
+
+<script src="cifrado.js"></script>
+<script src="entender.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const L = {get: (k, d) => { try { return JSON.parse(localStorage.getItem('anotar.' + k)) ?? d; } catch(e){ return d; } },
+           set: (k, v) => localStorage.setItem('anotar.' + k, JSON.stringify(v))};
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const plata = (m, mon) => (mon === 'USD' ? 'US$ ' : '$ ') + Number(m || 0).toLocaleString('es-AR', {maximumFractionDigits: 2});
+function aviso(t, ms = 3500){ const a = $('aviso'); a.textContent = t; a.style.display = 'block'; clearTimeout(a._t); a._t = setTimeout(() => a.style.display = 'none', ms); }
+let CFG = L.get('cfg', null), tipo = 'gasto', tocado = {};
+
+// ---------- GitHub ----------
+const b64 = u => { let s = ''; for(let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); };
+const deB64 = s => Uint8Array.from(atob(s.replace(/\s/g, '')), c => c.charCodeAt(0));
+async function gh(ruta, opc = {}){
+  const r = await fetch(`https://api.github.com/repos/${L.get('repo')}/contents/${ruta}`, {...opc, cache: 'no-store',
+    headers: {Authorization: 'Bearer ' + L.get('token'), Accept: 'application/vnd.github+json', ...(opc.headers || {})}});
+  if(r.status === 401 || r.status === 403) throw new Error('GitHub no acepta el token (¿venció o no tiene permiso?)');
+  if(r.status === 404) return null;
+  if(!r.ok) throw new Error('GitHub respondió ' + r.status);
+  return r.json();
+}
+async function traerConfig(){
+  const j = await gh('config.cif');
+  if(!j) throw new Error('Todavía no hay config: prendé el balance en la PC con el módulo 📱 Celu activo');
+  CFG = JSON.parse(new TextDecoder().decode(await Cifrado.descifrar(deB64(j.content), L.get('clave'))));
+  L.set('cfg', CFG);
+  return CFG;
+}
+
+// ---------- cola local ----------
+const cola = () => L.get('cola', []);
+const guardarCola = c => L.set('cola', c.slice(0, 40));
+async function subirPendientes(){
+  const c = cola();
+  for(const x of c.filter(x => x.estado === 'local')){
+    try {
+      const blob = await Cifrado.cifrar(new TextEncoder().encode(JSON.stringify(x.carga)), L.get('clave'));
+      const r = await gh(`cola/${x.carga.id}.cif`, {method: 'PUT', body: JSON.stringify({message: 'celu', content: b64(blob)})});
+      x.estado = 'subido'; x.sha = r && r.content && r.content.sha;
+      guardarCola(c); pintarLista();
+    } catch(e){ $('estado').textContent = '📴 sin conexión'; return; }
+  }
+  $('estado').textContent = '';
+}
+async function revisarAplicados(){
+  const c = cola();
+  if(!c.some(x => x.estado === 'subido')) return;
+  try {
+    const lista = await gh('cola') || [];
+    const hay = new Set(lista.map(f => f.name));
+    for(const x of c) if(x.estado === 'subido' && !hay.has(x.carga.id + '.cif')) x.estado = 'aplicado';
+    guardarCola(c); pintarLista();
+  } catch(e){}
+}
+async function borrar(id){
+  const c = cola(), x = c.find(x => x.carga.id === id);
+  if(!x || x.estado === 'aplicado') return;
+  if(x.estado === 'subido'){
+    try {
+      const f = (await gh('cola') || []).find(f => f.name === id + '.cif');
+      if(!f){ x.estado = 'aplicado'; guardarCola(c); pintarLista(); aviso('Ya estaba en el balance: borralo desde la PC'); return; }
+      await gh(`cola/${id}.cif`, {method: 'DELETE', body: JSON.stringify({message: 'celu: borrar', sha: f.sha})});
+    } catch(e){ aviso('⚠️ ' + e.message); return; }
+  }
+  guardarCola(c.filter(y => y !== x)); pintarLista(); aviso('🗑️ Borrado');
+}
+function pintarLista(){
+  const c = cola();
+  $('lista').innerHTML = c.length ? c.slice(0, 15).map(x => {
+    const k = x.carga, ic = {local: '⏳', subido: '☁️', aplicado: '✅'}[x.estado];
+    return `<div class="item"><span>${ic}</span><div class="t"><div><b class="${k.tipo === 'ingreso' ? 'ing' : ''}">${k.tipo === 'ingreso' ? '+' : '−'}${plata(k.monto, k.moneda)}</b> ${esc(k.descripcion)}</div>
+      <div class="pista">${esc(k.fecha.slice(8))}/${esc(k.fecha.slice(5, 7))} · ${esc(k.categoria)}</div></div>
+      ${x.estado !== 'aplicado' ? `<button class="x" data-borrar="${esc(k.id)}">✕</button>` : ''}</div>`;
+  }).join('') : '<div class="pista">Nada todavía.</div>';
+}
+$('lista').onclick = e => { const b = e.target.closest('[data-borrar]'); if(b) borrar(b.dataset.borrar); };
+
+// ---------- ficha ----------
+function llenarSelects(){
+  $('fCat').innerHTML = CFG.categorias.map(c => `<option>${esc(c)}</option>`).join('');
+  $('fCuenta').innerHTML = '<option value="">— Ninguna —</option>' + CFG.cuentas.map(c => `<option value="${c.id}">${esc(c.nombre)}</option>`).join('');
+}
+function ponerTipo(t){ tipo = t; document.querySelectorAll('.tipo button').forEach(b => b.className = b.dataset.t === t ? 'si' + (t === 'ingreso' ? ' ing' : '') : ''); }
+document.querySelectorAll('.tipo button').forEach(b => b.onclick = () => { ponerTipo(b.dataset.t); tocado.tipo = 1; });
+['fMonto', 'fMoneda', 'fDesc', 'fCat', 'fCuenta', 'fFecha'].forEach(id => $(id).addEventListener('input', () => tocado[id] = 1));
+$('fCuenta').addEventListener('change', () => { const c = CFG.cuentas.find(c => c.id == $('fCuenta').value); if(c && c.moneda !== 'AMBAS') $('fMoneda').value = c.moneda; });
+
+$('frase').addEventListener('input', () => {
+  const f = $('frase').value.trim();
+  $('ficha').hidden = !f;
+  if(!f || !CFG) return;
+  const r = Entender.entender(f, CFG, L.get('ultimaCuenta', null));
+  if(!tocado.tipo) ponerTipo(r.tipo);
+  if(!tocado.fMonto) $('fMonto').value = r.monto ? String(r.monto).replace('.', ',') : '';
+  if(!tocado.fMoneda) $('fMoneda').value = r.moneda;
+  if(!tocado.fDesc) $('fDesc').value = r.descripcion;
+  if(!tocado.fCat) $('fCat').value = r.categoria;
+  if(!tocado.fCuenta) $('fCuenta').value = r.cuenta_id ?? L.get('ultimaCuenta', '') ?? '';
+  if(!tocado.fFecha) $('fFecha').value = r.fecha;
+});
+function limpiar(){ $('frase').value = ''; $('ficha').hidden = true; tocado = {}; }
+$('fLimpiar').onclick = limpiar;
+$('fAnotar').onclick = async () => {
+  const monto = parseFloat($('fMonto').value.replace(/\./g, '').replace(',', '.'));
+  if(!monto || monto <= 0) return aviso('Falta el monto');
+  const ahora = new Date(), p = n => String(n).padStart(2, '0');
+  const id = `${ahora.getFullYear()}${p(ahora.getMonth() + 1)}${p(ahora.getDate())}-${p(ahora.getHours())}${p(ahora.getMinutes())}${p(ahora.getSeconds())}-` +
+             Array.from(crypto.getRandomValues(new Uint8Array(4)), b => b.toString(16).padStart(2, '0')).join('');
+  const cuenta = $('fCuenta').value ? Number($('fCuenta').value) : null;
+  const carga = {v: 1, id, tipo, monto, moneda: $('fMoneda').value, descripcion: $('fDesc').value.trim(), categoria: $('fCat').value,
+                 fecha: $('fFecha').value, cuenta_id: cuenta, ajustar: !!cuenta && $('fAjustar').checked, frase: $('frase').value.trim()};
+  if(cuenta) L.set('ultimaCuenta', cuenta);
+  guardarCola([{carga, estado: 'local'}, ...cola()]);
+  limpiar(); pintarLista(); aviso('✅ Anotado');
+  $('fAnotar').disabled = true;
+  try { await subirPendientes(); } finally { $('fAnotar').disabled = false; }
+};
+
+// ---------- arranque ----------
+$('cGuardar').onclick = async () => {
+  L.set('token', $('cToken').value.trim()); L.set('clave', $('cClave').value); L.set('repo', $('cRepo').value.trim());
+  $('cGuardar').disabled = true; $('cGuardar').textContent = '⏳ Probando…';
+  try { await traerConfig(); aviso(`✅ Listo: ${CFG.cuentas.length} cuentas`); arrancar(); }
+  catch(e){ aviso('⚠️ ' + e.message, 6000); }
+  finally { $('cGuardar').disabled = false; $('cGuardar').textContent = 'Probar y guardar'; }
+};
+$('salir').onclick = e => { e.preventDefault(); $('cToken').value = L.get('token', ''); $('cRepo').value = L.get('repo', 'victorbenitez012/balance-sync');
+  $('vCarga').hidden = true; $('vConfig').hidden = false; };
+function arrancar(){
+  $('vConfig').hidden = true; $('vCarga').hidden = false;
+  llenarSelects(); pintarLista();
+  subirPendientes().then(revisarAplicados);
+  traerConfig().then(llenarSelects).catch(() => {});   // por si cambiaron cuentas en la PC
+}
+if(L.get('token') && L.get('clave') && CFG) arrancar(); else $('vConfig').hidden = false;
+document.addEventListener('visibilitychange', () => { if(!document.hidden && CFG && L.get('token')){ subirPendientes().then(revisarAplicados); } });
+</script>
+</body>
+</html>
