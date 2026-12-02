@@ -25,7 +25,7 @@ const Entender = (() => {
   const MULT = {mil: 1e3, luca: 1e3, lucas: 1e3, k: 1e3, millon: 1e6, millones: 1e6, palo: 1e6, palos: 1e6};
   const DIAS = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'];
   const INGRESO = /\b(cobre|cobro|me pagaron|me pago|me deposit\w*|me transfir\w*|me dieron|me entro|ingreso|vendi|gane|sueldo|aguinaldo)\b/;
-  const RELLENO = /\b(gaste|gasto|pague|pago|compre|cargue|puse|saque|cobre|cobro|me pagaron|me pago|me deposit\w*|me transfir\w*|me dieron|me entro|ingreso|vendi|gane|anota|anotar|anote|hoy|pesos?|mangos|dolares?|usd|u\$s|verdes|ayer|anteayer|antes de ayer|el (domingo|lunes|martes|miercoles|jueves|viernes|sabado)( pasado)?)\b/g;
+  const RELLENO = /\b(quiero|queria|quisiera|voy a|tengo que|cargar|anotar|registrar|agregar|un gasto|una compra|un ingreso|un pago|gaste|gasto|pague|pago|compre|cargue|puse|saque|cobre|cobro|me pagaron|me pago|me deposit\w*|me transfir\w*|me dieron|me entro|ingreso|vendi|gane|anota|anotar|anote|hoy|pesos?|mangos|dolares?|usd|u\$s|verdes|ayer|anteayer|antes de ayer|el (domingo|lunes|martes|miercoles|jueves|viernes|sabado)( pasado)?)\b/g;
 
   // número escrito: "3.500", "3500,50", "2 lucas", "dos mil quinientos", "1,5 palos"
   function numero(t){
@@ -124,8 +124,9 @@ const Entender = (() => {
     d = d.replace(RELLENO, ' ');
     for(const w of cu.textos.sort((a, b) => b.length - a.length)) d = d.replace(new RegExp('\\b(?:(?:con|por|de|desde|en|a|del)\\s+)?(?:(?:la|el|mi)\\s+)?' + w + '\\b'), ' ');
     d = d.replace(/[$.,;:!?¡¿]/g, ' ').replace(/\s+/g, ' ').trim()
-         .replace(/^((en|de|del|para|por|a|al|con|y|que)\s+)?((el|la|los|las|un|una|unos|unas|mi|mis)\s+)?/, '')
-         .replace(/\s+(en|de|del|para|por|a|al|con|y)$/, '').trim();
+         .replace(/\b(en|de|del|para|por|a|al|con|y)(\s+(en|de|del|para|por|a|al|con|y))+\b/g, '$1')   // "de de" sueltos
+         .replace(/^(((en|de|del|para|por|a|al|con|y|que)|(el|la|los|las|un|una|unos|unas|mi|mis))(\s+|$))+/, '')
+         .replace(/(\s+(en|de|del|para|por|a|al|con|y|el|la|un|una))+$/, '').trim();
     // recuperar las palabras como se dijeron (con tildes): buscar la misma seguidilla de palabras en la frase original
     const orig = frase.normalize('NFC').split(/\s+/).map(w => w.replace(/^[^\p{L}\d]+|[^\p{L}\d]+$/gu, '')).filter(Boolean);
     const objetivo = d.split(' ');
