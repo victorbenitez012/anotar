@@ -41,6 +41,27 @@
          border-radius:12px;padding:12px;display:none;text-align:center}
   a{color:var(--acento)}
   [hidden]{display:none!important}
+  body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+  nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(3,1fr);background:#14171d;border-top:1px solid var(--borde);
+      padding:6px 6px max(8px,env(safe-area-inset-bottom));z-index:5}
+  nav button{background:none;color:var(--suave);font-size:12px;padding:6px 0;display:flex;flex-direction:column;align-items:center;gap:2px}
+  nav button i{font-style:normal;font-size:22px}
+  nav button.si{color:var(--acento);background:#6ea8ff1a}
+  #aviso{bottom:calc(84px + env(safe-area-inset-bottom))}
+  h2{font-size:15px;margin:0 0 8px;color:var(--suave);font-weight:600}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chips button{width:auto;padding:8px 12px;background:var(--fondo);color:var(--suave);border:1px solid var(--borde);font-size:15px;font-weight:500}
+  .chips button.si{background:var(--acento);color:#0d1420;border-color:var(--acento)}
+  .al{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--borde)}
+  .al:first-child{border-top:0}
+  .al .t{flex:1;font-size:15px;min-width:0}.al .t small{display:block;color:var(--suave);font-size:13px}
+  .al .n{width:34px;text-align:center;font-weight:700}
+  .al button{width:42px;height:42px;padding:0;border-radius:21px;background:var(--fondo);border:1px solid var(--borde);color:var(--texto);font-size:20px;flex:none}
+  .al.tiene .t{color:var(--verde)}
+  .tot{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}
+  .tot b{display:block;font-size:24px;font-variant-numeric:tabular-nums}.tot span{font-size:13px;color:var(--suave)}
+  .rep{display:block;text-align:left;font-weight:500;font-size:15px;padding:10px 12px;margin-top:6px;background:var(--fondo);color:var(--texto);border:1px solid var(--borde)}
+  .rep small{color:var(--suave)}
 </style>
 </head>
 <body>
@@ -61,6 +82,7 @@
 
 <!-- carga -->
 <div id="vCarga" hidden>
+<section id="vGasto">
   <div class="caja">
     <textarea id="frase" placeholder="Tocá el 🎤 del teclado y decí: gasté 3500 en el súper con efectivo"></textarea>
   </div>
@@ -78,9 +100,41 @@
       <input type="checkbox" id="fAjustar" checked style="width:auto"> Descontar/sumar al saldo de esa cuenta</label>
     <div class="dos" style="margin-top:14px"><button class="gris" id="fLimpiar">Borrar</button><button id="fAnotar">✅ Anotar</button></div>
   </div>
+</section>
+
+<section id="vComida" hidden>
+  <div class="caja">
+    <div class="chips" id="momentos"></div>
+    <label>Día</label><input id="cFecha" type="date">
+  </div>
+  <div class="caja" id="cajaRep" hidden><h2>⭐ Repetir una de antes</h2><div id="repetir"></div></div>
+  <div class="caja">
+    <input id="buscar" placeholder="🔎 Buscar: yogur, huevo, mila…" autocomplete="off">
+    <div id="alimentos" style="margin-top:6px"></div>
+  </div>
+  <div class="caja">
+    <h2>¿Algo que no está? Escribilo o dictalo</h2>
+    <textarea id="cTexto" placeholder="Ej: media porción de ravioles con tuco. Lo calcula la PC cuando llega."></textarea>
+    <label>📷 Foto (opcional)</label><input id="cFoto" type="file" accept="image/*">
+    <div class="pista" id="fotoInfo"></div>
+  </div>
+  <div class="caja" style="position:sticky;bottom:calc(76px + env(safe-area-inset-bottom));z-index:3">
+    <div class="tot" id="tot"></div>
+    <div class="dos" style="margin-top:10px"><button class="gris" id="cLimpiar">Borrar</button><button id="cAnotar">✅ Anotar comida</button></div>
+  </div>
+</section>
+
+<section id="vEnviados" hidden>
+  <div class="caja" id="cajaHoy" hidden></div>
   <div class="caja"><div class="pista" style="margin-bottom:4px">Últimas cargas</div><div id="lista"></div></div>
   <p class="pista" style="text-align:center">⏳ en el celu · ☁️ subido, esperando la PC · ✅ ya está en el balance<br>
     <a href="#" id="salir">Cambiar token o contraseña</a></p>
+</section>
+<nav id="nav">
+  <button data-v="Gasto"><i>💸</i>Gasto</button>
+  <button data-v="Comida"><i>🍽️</i>Comida</button>
+  <button data-v="Enviados"><i>☁️</i>Enviados</button>
+</nav>
 </div>
 <div id="aviso"></div>
 
@@ -116,7 +170,7 @@ async function traerConfig(){
 
 // ---------- cola local ----------
 const cola = () => L.get('cola', []);
-const guardarCola = c => L.set('cola', c.slice(0, 40));
+const guardarCola = c => { try { L.set('cola', c.slice(0, 40)); } catch(e){ L.set('cola', c.slice(0, 40).map(x => x.estado === 'local' ? x : {...x, carga: {...x.carga, foto: undefined}})); } };
 async function subirPendientes(){
   const c = cola();
   for(const x of c.filter(x => x.estado === 'local')){
@@ -124,6 +178,7 @@ async function subirPendientes(){
       const blob = await Cifrado.cifrar(new TextEncoder().encode(JSON.stringify(x.carga)), L.get('clave'));
       const r = await gh(`cola/${x.carga.id}.cif`, {method: 'PUT', body: JSON.stringify({message: 'celu', content: b64(blob)})});
       x.estado = 'subido'; x.sha = r && r.content && r.content.sha;
+      if(x.carga.foto){ delete x.carga.foto; x.carga.conFoto = true; }
       guardarCola(c); pintarLista();
     } catch(e){ $('estado').textContent = '📴 sin conexión'; return; }
   }
@@ -155,6 +210,9 @@ function pintarLista(){
   const c = cola();
   $('lista').innerHTML = c.length ? c.slice(0, 15).map(x => {
     const k = x.carga, ic = {local: '⏳', subido: '☁️', aplicado: '✅'}[x.estado];
+    if(k.clase === 'comida') return `<div class="item"><span>${ic}</span><div class="t"><div>🍽️ <b>${esc(MOMS[k.momento] || k.momento)}</b> ${esc(k.descripcion || k.texto || '(foto)')}</div>
+      <div class="pista">${esc(k.fecha.slice(8))}/${esc(k.fecha.slice(5, 7))} · ${k.kcal ? '~' + k.kcal + ' kcal' + (k.texto ? ' + lo escrito' : '') : 'la calcula la PC'}${k.foto || k.conFoto ? ' · 📷' : ''}</div></div>
+      ${x.estado !== 'aplicado' ? `<button class="x" data-borrar="${esc(k.id)}">✕</button>` : ''}</div>`;
     return `<div class="item"><span>${ic}</span><div class="t"><div><b class="${k.tipo === 'ingreso' ? 'ing' : ''}">${k.tipo === 'ingreso' ? '+' : '−'}${plata(k.monto, k.moneda)}</b> ${esc(k.descripcion)}</div>
       <div class="pista">${esc(k.fecha.slice(8))}/${esc(k.fecha.slice(5, 7))} · ${esc(k.categoria)}</div></div>
       ${x.estado !== 'aplicado' ? `<button class="x" data-borrar="${esc(k.id)}">✕</button>` : ''}</div>`;
@@ -190,9 +248,7 @@ $('fLimpiar').onclick = limpiar;
 $('fAnotar').onclick = async () => {
   const monto = parseFloat($('fMonto').value.replace(/\./g, '').replace(',', '.'));
   if(!monto || monto <= 0) return aviso('Falta el monto');
-  const ahora = new Date(), p = n => String(n).padStart(2, '0');
-  const id = `${ahora.getFullYear()}${p(ahora.getMonth() + 1)}${p(ahora.getDate())}-${p(ahora.getHours())}${p(ahora.getMinutes())}${p(ahora.getSeconds())}-` +
-             Array.from(crypto.getRandomValues(new Uint8Array(4)), b => b.toString(16).padStart(2, '0')).join('');
+  const id = nuevoId();
   const cuenta = $('fCuenta').value ? Number($('fCuenta').value) : null;
   const carga = {v: 1, id, tipo, monto, moneda: $('fMoneda').value, descripcion: $('fDesc').value.trim(), categoria: $('fCat').value,
                  fecha: $('fFecha').value, cuenta_id: cuenta, ajustar: !!cuenta && $('fAjustar').checked, frase: $('frase').value.trim()};
@@ -202,6 +258,128 @@ $('fAnotar').onclick = async () => {
   $('fAnotar').disabled = true;
   try { await subirPendientes(); } finally { $('fAnotar').disabled = false; }
 };
+
+function nuevoId(){
+  const ahora = new Date(), p = n => String(n).padStart(2, '0');
+  return `${ahora.getFullYear()}${p(ahora.getMonth() + 1)}${p(ahora.getDate())}-${p(ahora.getHours())}${p(ahora.getMinutes())}${p(ahora.getSeconds())}-` +
+         Array.from(crypto.getRandomValues(new Uint8Array(4)), b => b.toString(16).padStart(2, '0')).join('');
+}
+const hoyISO = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
+
+// ---------- pestañas ----------
+function ir(v){
+  for(const x of ['Gasto', 'Comida', 'Enviados']) $('v' + x).hidden = x !== v;
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('si', b.dataset.v === v));
+  L.set('pestana', v);
+  if(v === 'Comida') pintarComida();
+  if(v === 'Enviados'){ pintarLista(); pintarHoy(); revisarAplicados(); }
+  scrollTo(0, 0);
+}
+$('nav').onclick = e => { const v = e.target.closest('button')?.dataset.v; if(v) ir(v); };
+
+// ---------- comida ----------
+const MOMS = {desayuno: '☕ Desayuno', almuerzo: '🍲 Almuerzo', merienda: '🧉 Merienda', cena: '🌙 Cena', colacion: '🍌 Colación'};
+const C = {cant: {}, mom: '', foto: null};
+const momentoAhora = () => { const h = new Date().getHours(); return h < 5 ? 'colacion' : h < 11 ? 'desayuno' : h < 15 ? 'almuerzo' : h < 19 ? 'merienda' : 'cena'; };
+const AL = () => (CFG && CFG.alimentos) || [];   // [clave, nombre, unidad, kcal, prot, fibra, paso, usos]
+const num = n => String(Math.round(n * 100) / 100).replace('.', ',');
+function pintarComida(){
+  if(!C.mom) C.mom = momentoAhora();
+  if(!$('cFecha').value) $('cFecha').value = hoyISO();
+  $('momentos').innerHTML = Object.entries(MOMS).map(([k, t]) => `<button data-m="${k}" class="${C.mom === k ? 'si' : ''}">${t}</button>`).join('');
+  const rep = (CFG && CFG.repetir) || [];
+  $('cajaRep').hidden = !rep.length;
+  $('repetir').innerHTML = rep.slice(0, 4).map((r, i) => `<button class="rep" data-rep="${i}">${esc(MOMS[r.momento] || '').slice(0, 2)} ${esc(r.nombre)}<br>
+    <small>${Object.entries(r.items).filter(([k]) => k !== 'sal').map(([k, n]) => esc((AL().find(a => a[0] === k) || [k, k])[1]) + ' ×' + num(n)).join(', ')}</small></button>`).join('');
+  pintarAlimentos();
+}
+function pintarAlimentos(){
+  const q = $('buscar').value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const sin = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const elegidos = AL().filter(a => C.cant[a[0]]);
+  let lista = q ? AL().filter(a => sin(a[1] + ' ' + a[0] + ' ' + a[2]).includes(q)) : AL().slice(0, 10);
+  if(!q) lista = [...elegidos, ...lista.filter(a => !C.cant[a[0]])];
+  $('alimentos').innerHTML = !AL().length ? '<p class="pista">Falta que la PC mande la lista de alimentos (prendé el balance).</p>' :
+    lista.map(a => { const n = C.cant[a[0]] || 0; return `<div class="al${n ? ' tiene' : ''}">
+    <div class="t">${esc(a[1])}<small>${esc(a[2])} · ${a[3]} kcal · ${num(a[4])} g prot</small></div>
+    <button data-menos="${esc(a[0])}">−</button><span class="n">${n ? num(n) : ''}</span><button data-mas="${esc(a[0])}">+</button></div>`; }).join('')
+    + (q && !lista.length ? '<p class="pista">No está: escribilo abajo y lo calcula la PC.</p>' : '')
+    + (q ? '' : `<p class="pista" style="margin:6px 0 0">Arriba los que más usás. Buscá para ver los ${AL().length} (con tus 📖 recetas).</p>`);
+  totales();
+}
+function totales(){
+  let k = 0, p = 0, f = 0;
+  for(const a of AL()){ const n = C.cant[a[0]] || 0; k += a[3] * n; p += a[4] * n; f += a[5] * n; }
+  const extra = $('cTexto').value.trim() || C.foto;
+  $('tot').innerHTML = `<div><b>${Math.round(k).toLocaleString('es-AR')}${extra ? '+' : ''}</b><span>kcal</span></div><div><b>${Math.round(p)}</b><span>g prot</span></div><div><b>${Math.round(f)}</b><span>g fibra</span></div>`;
+  return Math.round(k);
+}
+$('momentos').onclick = e => { const m = e.target.closest('button')?.dataset.m; if(m){ C.mom = m; pintarComida(); } };
+$('alimentos').onclick = e => {
+  const b = e.target.closest('button'); if(!b) return;
+  const k = b.dataset.mas || b.dataset.menos, a = AL().find(a => a[0] === k), paso = a ? a[6] : 1, n = C.cant[k] || 0;
+  C.cant[k] = b.dataset.mas ? (n ? n + paso : 1) : Math.max(0, n - paso);
+  if(!C.cant[k]) delete C.cant[k];
+  pintarAlimentos();
+};
+$('repetir').onclick = e => {
+  const b = e.target.closest('[data-rep]'); if(!b) return;
+  const r = CFG.repetir[+b.dataset.rep];
+  C.cant = {...r.items}; aviso('Cargada: cambiá lo que haga falta y ✅');
+  $('buscar').value = ''; pintarAlimentos();
+};
+$('buscar').oninput = pintarAlimentos;
+$('cTexto').oninput = totales;
+function achicar(archivo){   // foto → JPEG chico (la PC acepta hasta 400 KB)
+  return new Promise((ok, mal) => {
+    const img = new Image(), url = URL.createObjectURL(archivo);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      for(const [lado, cal] of [[1024, .7], [900, .6], [720, .55], [560, .5]]){
+        const e = Math.min(1, lado / Math.max(img.width, img.height)), c = document.createElement('canvas');
+        c.width = Math.round(img.width * e); c.height = Math.round(img.height * e);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        const d = c.toDataURL('image/jpeg', cal);
+        if(d.length < 380000) return ok(d);
+      }
+      mal(new Error('No pude achicar la foto'));
+    };
+    img.onerror = () => mal(new Error('No pude leer la foto'));
+    img.src = url;
+  });
+}
+$('cFoto').onchange = async () => {
+  const f = $('cFoto').files[0]; C.foto = null; $('fotoInfo').textContent = '';
+  if(!f) return totales();
+  try { C.foto = await achicar(f); $('fotoInfo').textContent = `✅ Foto lista (${Math.round(C.foto.length * .75 / 1024)} KB)`; }
+  catch(e){ aviso('⚠️ ' + e.message); $('cFoto').value = ''; }
+  totales();
+};
+function limpiarComida(){ C.cant = {}; C.foto = null; $('cTexto').value = ''; $('cFoto').value = ''; $('fotoInfo').textContent = ''; $('buscar').value = '';
+  C.mom = ''; $('cFecha').value = ''; pintarComida(); }
+$('cLimpiar').onclick = limpiarComida;
+$('cAnotar').onclick = async () => {
+  const items = Object.entries(C.cant).filter(([, n]) => n > 0), texto = $('cTexto').value.trim();
+  if(!items.length && !texto && !C.foto) return aviso('Elegí algo, escribilo o sacale una foto');
+  const desc = items.map(([k, n]) => (AL().find(a => a[0] === k) || [k, k])[1].replace('📖 ', '') + ' ×' + num(n)).join(', ');
+  const carga = {v: 1, clase: 'comida', id: nuevoId(), fecha: $('cFecha').value || hoyISO(), momento: C.mom, items,
+                 descripcion: desc, texto, kcal: totales() || null};
+  if(C.foto) carga.foto = C.foto;
+  guardarCola([{carga, estado: 'local'}, ...cola()]);
+  limpiarComida(); aviso('✅ Comida anotada');
+  $('cAnotar').disabled = true;
+  try { await subirPendientes(); } finally { $('cAnotar').disabled = false; }
+};
+function pintarHoy(){
+  const h = CFG && CFG.hoy;
+  $('cajaHoy').hidden = !h;
+  if(!h) return;
+  const dia = h.fecha === hoyISO() ? 'Hoy' : h.fecha.slice(8) + '/' + h.fecha.slice(5, 7);
+  $('cajaHoy').innerHTML = `<h2>📊 ${dia}, según la PC</h2><div class="tot"><div><b>${h.kcal.toLocaleString('es-AR')}</b><span>kcal</span></div>
+    <div><b>${h.proteina}</b><span>g prot</span></div><div><b>${String(h.fibra).replace('.', ',')}</b><span>g fibra</span></div></div>
+    <div style="margin-top:8px">${h.comidas.map(c => `<div class="pista">${esc((MOMS[c[0]] || c[0]).slice(0, 2))} ${esc(c[1])} · ${c[2]} kcal</div>`).join('')}</div>
+    <p class="pista" style="margin-bottom:0">Se actualiza cuando la PC revisa (cada 5 min, con el balance prendido).</p>`;
+}
 
 // ---------- arranque ----------
 $('cGuardar').onclick = async () => {
@@ -216,11 +394,12 @@ $('salir').onclick = e => { e.preventDefault(); $('cToken').value = L.get('token
 function arrancar(){
   $('vConfig').hidden = true; $('vCarga').hidden = false;
   llenarSelects(); pintarLista();
+  ir(L.get('pestana', 'Gasto'));
   subirPendientes().then(revisarAplicados);
-  traerConfig().then(llenarSelects).catch(() => {});   // por si cambiaron cuentas en la PC
+  traerConfig().then(() => { llenarSelects(); if(!$('vComida').hidden && !Object.keys(C.cant).length) pintarComida(); pintarHoy(); }).catch(() => {});   // por si cambiaron cuentas en la PC
 }
 if(L.get('token') && L.get('clave') && CFG) arrancar(); else $('vConfig').hidden = false;
-document.addEventListener('visibilitychange', () => { if(!document.hidden && CFG && L.get('token')){ subirPendientes().then(revisarAplicados); } });
+document.addEventListener('visibilitychange', () => { if(!document.hidden && CFG && L.get('token')){ subirPendientes().then(revisarAplicados); traerConfig().then(pintarHoy).catch(() => {}); } });
 </script>
 </body>
 </html>
