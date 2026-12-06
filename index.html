@@ -42,7 +42,7 @@
   a{color:var(--acento)}
   [hidden]{display:none!important}
   body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
-  nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(3,1fr);background:#14171d;border-top:1px solid var(--borde);
+  nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);background:#14171d;border-top:1px solid var(--borde);
       padding:6px 6px max(8px,env(safe-area-inset-bottom));z-index:5}
   nav button{background:none;color:var(--suave);font-size:12px;padding:6px 0;display:flex;flex-direction:column;align-items:center;gap:2px}
   nav button i{font-style:normal;font-size:22px}
@@ -62,6 +62,13 @@
   .tot b{display:block;font-size:24px;font-variant-numeric:tabular-nums}.tot span{font-size:13px;color:var(--suave)}
   .rep{display:block;text-align:left;font-weight:500;font-size:15px;padding:10px 12px;margin-top:6px;background:var(--fondo);color:var(--texto);border:1px solid var(--borde)}
   .rep small{color:var(--suave)}
+  .barra{height:8px;border-radius:4px;background:var(--fondo);overflow:hidden;margin-top:3px}
+  .barra i{display:block;height:100%;background:var(--acento)}
+  .mic{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;font-size:13px}
+  .mic .pista{font-size:12px}
+  .grande{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}
+  .ok{color:var(--verde)}.mal{color:var(--rojo)}
+  .mini{font-size:13px;color:var(--suave);text-align:center;margin-top:6px}
 </style>
 </head>
 <body>
@@ -120,12 +127,34 @@
   </div>
   <div class="caja" style="position:sticky;bottom:calc(76px + env(safe-area-inset-bottom));z-index:3">
     <div class="tot" id="tot"></div>
+    <div class="mini" id="mini"></div>
     <div class="dos" style="margin-top:10px"><button class="gris" id="cLimpiar">Borrar</button><button id="cAnotar">✅ Anotar comida</button></div>
   </div>
 </section>
 
+<section id="vOtro" hidden>
+  <div class="caja"><label style="margin-top:0">Día</label><input id="oFecha" type="date"></div>
+  <div class="caja"><h2>🚶 Pasos y Moverse <span class="pista">(de la app Salud / Fitness del iPhone)</span></h2>
+    <div class="dos"><div><label>Pasos</label><input id="oPasos" inputmode="numeric" placeholder="8500"></div>
+      <div><label>Moverse (kcal)</label><input id="oMov" inputmode="numeric" placeholder="450"></div></div>
+    <label>Pisos</label><input id="oPisos" inputmode="numeric" placeholder="opcional">
+    <button data-otro="pasos" style="margin-top:10px">Anotar pasos</button></div>
+  <div class="caja"><h2>🏃 Ejercicio o trabajo extra</h2>
+    <div class="chips" id="oTipos"></div>
+    <div class="dos"><div><label>Minutos</label><input id="oMin" inputmode="numeric" placeholder="60"></div>
+      <div><label>Gasta (aprox.)</label><div class="grande" id="oKcal" style="font-size:22px;padding:8px 0">—</div></div></div>
+    <label>Qué hiciste</label><input id="oNota" placeholder="Ej: descargué el camión, pinté, gimnasio">
+    <p class="pista">El día de trabajo normal ya está contado en tu perfil (actividad física). Acá va lo que sea <b>de más</b>.</p>
+    <button data-otro="ejercicio">Anotar</button></div>
+  <div class="caja"><h2>😴 Sueño <span class="pista">(la noche que termina ese día)</span></h2>
+    <div class="dos"><div><label>Me dormí</label><input id="oAcosto" type="time"></div><div><label>Me levanté</label><input id="oLevanto" type="time"></div></div>
+    <button data-otro="sueno" style="margin-top:10px">Anotar sueño</button></div>
+  <div class="caja"><h2>⚖️ Peso</h2>
+    <div class="dos"><input id="oPeso" inputmode="decimal" placeholder="kg"><button data-otro="peso">Anotar</button></div></div>
+</section>
+
 <section id="vEnviados" hidden>
-  <div class="caja" id="cajaHoy" hidden></div>
+  <div id="cajaHoy"></div>
   <div class="caja"><div class="pista" style="margin-bottom:4px">Últimas cargas</div><div id="lista"></div></div>
   <p class="pista" style="text-align:center">⏳ en el celu · ☁️ subido, esperando la PC · ✅ ya está en el balance<br>
     <a href="#" id="salir">Cambiar token o contraseña</a></p>
@@ -133,7 +162,8 @@
 <nav id="nav">
   <button data-v="Gasto"><i>💸</i>Gasto</button>
   <button data-v="Comida"><i>🍽️</i>Comida</button>
-  <button data-v="Enviados"><i>☁️</i>Enviados</button>
+  <button data-v="Otro"><i>🏃</i>Otro</button>
+  <button data-v="Enviados"><i>📊</i>Hoy</button>
 </nav>
 </div>
 <div id="aviso"></div>
@@ -210,6 +240,9 @@ function pintarLista(){
   const c = cola();
   $('lista').innerHTML = c.length ? c.slice(0, 15).map(x => {
     const k = x.carga, ic = {local: '⏳', subido: '☁️', aplicado: '✅'}[x.estado];
+    if(k.clase === 'salud') return `<div class="item"><span>${ic}</span><div class="t"><div>${esc(k.descripcion)}</div>
+      <div class="pista">${esc(k.fecha.slice(8))}/${esc(k.fecha.slice(5, 7))}</div></div>
+      ${x.estado !== 'aplicado' ? `<button class="x" data-borrar="${esc(k.id)}">✕</button>` : ''}</div>`;
     if(k.clase === 'comida') return `<div class="item"><span>${ic}</span><div class="t"><div>🍽️ <b>${esc(MOMS[k.momento] || k.momento)}</b> ${esc(k.descripcion || k.texto || '(foto)')}</div>
       <div class="pista">${esc(k.fecha.slice(8))}/${esc(k.fecha.slice(5, 7))} · ${k.kcal ? '~' + k.kcal + ' kcal' + (k.texto ? ' + lo escrito' : '') : 'la calcula la PC'}${k.foto || k.conFoto ? ' · 📷' : ''}</div></div>
       ${x.estado !== 'aplicado' ? `<button class="x" data-borrar="${esc(k.id)}">✕</button>` : ''}</div>`;
@@ -268,10 +301,11 @@ const hoyISO = () => { const d = new Date(), p = n => String(n).padStart(2, '0')
 
 // ---------- pestañas ----------
 function ir(v){
-  for(const x of ['Gasto', 'Comida', 'Enviados']) $('v' + x).hidden = x !== v;
+  for(const x of ['Gasto', 'Comida', 'Otro', 'Enviados']) $('v' + x).hidden = x !== v;
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('si', b.dataset.v === v));
   L.set('pestana', v);
   if(v === 'Comida') pintarComida();
+  if(v === 'Otro') pintarOtro();
   if(v === 'Enviados'){ pintarLista(); pintarHoy(); revisarAplicados(); }
   scrollTo(0, 0);
 }
@@ -307,10 +341,18 @@ function pintarAlimentos(){
     + (q ? '' : `<p class="pista" style="margin:6px 0 0">Arriba los que más usás. Buscá para ver los ${AL().length} (con tus 📖 recetas).</p>`);
   totales();
 }
+function sumaComida(){   // lo elegido, con vitaminas (tabla que manda la PC)
+  const t = {kcal: 0, proteina: 0, fibra: 0, micros: {}};
+  for(const a of AL()){ const n = C.cant[a[0]] || 0; if(!n) continue;
+    t.kcal += a[3] * n; t.proteina += a[4] * n; t.fibra += a[5] * n;
+    for(const [m, v] of Object.entries(a[8] || {})) t.micros[m] = (t.micros[m] || 0) + v * n; }
+  return t;
+}
 function totales(){
-  let k = 0, p = 0, f = 0;
-  for(const a of AL()){ const n = C.cant[a[0]] || 0; k += a[3] * n; p += a[4] * n; f += a[5] * n; }
+  const t = sumaComida(), k = t.kcal, p = t.proteina, f = t.fibra;
   const extra = $('cTexto').value.trim() || C.foto;
+  const d = miDia(), o = d.obj;
+  $('mini').innerHTML = o ? `Hoy ≈ ${fmt(d.kcal)}${d.pend ? '+' : ''} → con esto ≈ <b>${fmt(d.kcal + k)}</b> de ${fmt(d.meta)} kcal` : '';
   $('tot').innerHTML = `<div><b>${Math.round(k).toLocaleString('es-AR')}${extra ? '+' : ''}</b><span>kcal</span></div><div><b>${Math.round(p)}</b><span>g prot</span></div><div><b>${Math.round(f)}</b><span>g fibra</span></div>`;
   return Math.round(k);
 }
@@ -364,22 +406,111 @@ $('cAnotar').onclick = async () => {
   const desc = items.map(([k, n]) => (AL().find(a => a[0] === k) || [k, k])[1].replace('📖 ', '') + ' ×' + num(n)).join(', ');
   const carga = {v: 1, clase: 'comida', id: nuevoId(), fecha: $('cFecha').value || hoyISO(), momento: C.mom, items,
                  descripcion: desc, texto, kcal: totales() || null};
+  const t = sumaComida(); carga.local = {kcal: t.kcal, proteina: t.proteina, fibra: t.fibra, micros: t.micros};   // para 📊 Hoy en el celu (la PC lo recalcula)
   if(C.foto) carga.foto = C.foto;
   guardarCola([{carga, estado: 'local'}, ...cola()]);
   limpiarComida(); aviso('✅ Comida anotada');
   $('cAnotar').disabled = true;
   try { await subirPendientes(); } finally { $('cAnotar').disabled = false; }
 };
-function pintarHoy(){
-  const h = CFG && CFG.hoy;
-  $('cajaHoy').hidden = !h;
-  if(!h) return;
-  const dia = h.fecha === hoyISO() ? 'Hoy' : h.fecha.slice(8) + '/' + h.fecha.slice(5, 7);
-  $('cajaHoy').innerHTML = `<h2>📊 ${dia}, según la PC</h2><div class="tot"><div><b>${h.kcal.toLocaleString('es-AR')}</b><span>kcal</span></div>
-    <div><b>${h.proteina}</b><span>g prot</span></div><div><b>${String(h.fibra).replace('.', ',')}</b><span>g fibra</span></div></div>
-    <div style="margin-top:8px">${h.comidas.map(c => `<div class="pista">${esc((MOMS[c[0]] || c[0]).slice(0, 2))} ${esc(c[1])} · ${c[2]} kcal</div>`).join('')}</div>
-    <p class="pista" style="margin-bottom:0">Se actualiza cuando la PC revisa (cada 5 min, con el balance prendido).</p>`;
+const fmt = n => Math.round(n || 0).toLocaleString('es-AR');
+function miDia(){
+  // "Trampita": lo que ya sabe la PC (foto de hoy) + lo cargado en el celu que la PC todavía no aplicó. Aproximado a propósito.
+  const H = CFG && CFG.hoy, SA = (CFG && CFG.salud) || {}, hoy = hoyISO();
+  const base = H && H.fecha === hoy ? H : null, ya = new Set((H && H.ids) || []);
+  const d = {kcal: base ? base.kcal : 0, proteina: base ? base.proteina : 0, fibra: base ? base.fibra : 0, micros: {...((base && base.micros) || {})},
+             ejercicio: base ? base.ejercicio : 0, pasos: base && base.pasos, moverse: base && base.moverse, sueno: base && base.sueno,
+             comidas: base ? base.comidas.map(c => ({m: c[0], t: c[1], k: c[2], pc: true})) : [], pend: 0, obj: SA.objetivo, viejo: !base};
+  for(const x of [...cola()].reverse()){
+    const k = x.carga;
+    if(k.fecha !== hoy || ya.has(k.id)) continue;
+    if(k.clase === 'comida'){
+      const l = k.local || {kcal: k.kcal || 0, proteina: 0, fibra: 0, micros: {}};
+      d.kcal += l.kcal; d.proteina += l.proteina; d.fibra += l.fibra;
+      for(const [m, v] of Object.entries(l.micros || {})) d.micros[m] = (d.micros[m] || 0) + v;
+      if(k.texto || k.foto || k.conFoto) d.pend++;
+      d.comidas.push({m: k.momento, t: k.descripcion || k.texto || '📷 foto', k: l.kcal, pend: !!(k.texto || k.foto || k.conFoto)});
+    } else if(k.clase === 'salud'){
+      if(k.tipo === 'ejercicio') d.ejercicio += k.kcal || 0;
+      if(k.tipo === 'pasos'){ if(k.pasos) d.pasos = k.pasos; if(k.moverse) d.moverse = k.moverse; }
+      if(k.tipo === 'sueno') d.sueno = {acosto: k.acosto, levanto: k.levanto};
+    }
+  }
+  d.meta = d.obj ? d.obj.kcal + d.ejercicio : 0;
+  return d;
 }
+function pintarHoy(){
+  const d = miDia(), o = d.obj;
+  if(!o){ $('cajaHoy').innerHTML = '<div class="caja pista">Falta que la PC mande tus metas (prendé el balance un rato).</div>'; return; }
+  const queda = d.meta - d.kcal, pc = (v, m) => Math.max(0, Math.min(100, Math.round(100 * v / m)));
+  const barra = (v, m, max) => `<div class="barra"><i style="width:${pc(v, m)}%;background:${max ? (v > m ? 'var(--rojo)' : 'var(--verde)') : (v >= m * .9 ? 'var(--verde)' : 'var(--acento)')}"></i></div>`;
+  const mm = ((CFG.salud || {}).micros_meta || []).map(([k, n, u, meta, max]) => ({k, n, u, meta, max, v: d.micros[k] || 0}))
+             .sort((a, b) => (a.max - b.max) || (a.v / a.meta - b.v / b.meta));
+  const sueno = d.sueno ? `😴 ${esc(d.sueno.acosto)} → ${esc(d.sueno.levanto)}${d.sueno.horas ? ' (' + String(d.sueno.horas).replace('.', ',') + ' h)' : ''}` : '';
+  $('cajaHoy').innerHTML = `<div class="caja">
+    <h2>📊 Hoy ${d.viejo ? '<span class="pista">(la PC todavía no mandó lo de hoy: cuenta solo lo del celu)</span>' : ''}</h2>
+    <div style="display:flex;justify-content:space-between;align-items:baseline"><span class="grande">${fmt(d.kcal)}${d.pend ? '<span class="pista">+?</span>' : ''}</span>
+      <span class="pista">de ${fmt(d.meta)} kcal${d.ejercicio ? ` (${fmt(o.kcal)} + ${fmt(d.ejercicio)} de ejercicio)` : ''}</span></div>
+    ${barra(d.kcal, d.meta, true)}
+    <p style="margin:8px 0 0" class="${queda >= 0 ? 'ok' : 'mal'}"><b>${queda >= 0 ? `Te quedan ≈ ${fmt(queda)} kcal` : `Te pasaste ≈ ${fmt(-queda)} kcal`}</b></p>
+    ${d.pend ? `<p class="pista" style="margin:4px 0 0">+? = ${d.pend} comida(s) con texto o foto: las calcula la PC cuando llegan.</p>` : ''}
+    <div class="dos" style="margin-top:12px">
+      <div>🥩 Proteína <b>${fmt(d.proteina)}</b>/${o.proteina} g${barra(d.proteina, o.proteina)}</div>
+      <div>🌾 Fibra <b>${fmt(d.fibra)}</b>/${o.fibra} g${barra(d.fibra, o.fibra)}</div></div>
+    ${d.proteina < o.proteina * .85 ? `<p class="pista" style="margin:8px 0 0">Te faltan ≈ ${fmt(o.proteina - d.proteina)} g de proteína (≈ ${fmt((o.proteina - d.proteina) / .29)} g de carne o ${Math.ceil((o.proteina - d.proteina) / 6.3)} huevos).</p>` : ''}
+    <p class="pista" style="margin:8px 0 0">${[d.pasos ? '🚶 ' + fmt(d.pasos) + ' pasos' : '', d.moverse ? '🔥 Moverse ' + fmt(d.moverse) : '', sueno].filter(Boolean).join(' · ') || 'Sin pasos ni sueño cargados hoy.'}</p>
+  </div>
+  <div class="caja"><h2>💊 Vitaminas y minerales de hoy <span class="pista">(lo más bajo arriba)</span></h2>
+    <div class="mic">${mm.map(m => `<div>${esc(m.n)} <span class="pista">${m.max ? 'máx. ' : ''}${Math.round(100 * m.v / m.meta)}%</span>${barra(m.v, m.meta, m.max)}</div>`).join('')}</div>
+    <p class="pista" style="margin:8px 0 0">Aproximado: sale de tu tabla de alimentos. La PC después lo afina.</p></div>
+  <div class="caja"><h2>🍽️ Comidas de hoy</h2>${d.comidas.length ? d.comidas.map(c => `<div class="pista">${esc((MOMS[c.m] || '').slice(0, 2))} ${esc(c.t)} · ${fmt(c.k)}${c.pend ? '+?' : ''} kcal ${c.pc ? '✅' : '⏳'}</div>`).join('') : '<div class="pista">Nada todavía.</div>'}</div>`;
+}
+
+// ---------- otro: pasos, ejercicio, sueño, peso ----------
+const O = {tipo: ''};
+function pintarOtro(){
+  if(!$('oFecha').value) $('oFecha').value = hoyISO();
+  const met = ((CFG && CFG.salud) || {}).met || {};
+  if(!O.tipo) O.tipo = 'Trabajo pesado extra' in met ? 'Trabajo pesado extra' : Object.keys(met)[0];
+  $('oTipos').innerHTML = Object.keys(met).map(t => `<button data-tipo="${esc(t)}" class="${t === O.tipo ? 'si' : ''}">${esc(t)}</button>`).join('');
+  kcalEjercicio();
+}
+function kcalEjercicio(){
+  const met = ((CFG && CFG.salud) || {}).met || {}, peso = (CFG && CFG.salud && CFG.salud.peso) || 75, min = parseFloat($('oMin').value) || 0;
+  const k = Math.round((met[O.tipo] || 4) * peso * min / 60);
+  $('oKcal').textContent = min ? '≈ ' + fmt(k) + ' kcal' : '—';
+  return k;
+}
+$('oTipos').onclick = e => { const t = e.target.closest('[data-tipo]')?.dataset.tipo; if(t){ O.tipo = t; pintarOtro(); } };
+$('oMin').oninput = kcalEjercicio;
+const numero = v => parseFloat(String(v).replace(/\./g, '').replace(',', '.'));
+document.querySelectorAll('[data-otro]').forEach(b => b.onclick = async () => {
+  const t = b.dataset.otro, carga = {v: 1, clase: 'salud', tipo: t, id: nuevoId(), fecha: $('oFecha').value || hoyISO()};
+  let txt;
+  if(t === 'pasos'){
+    carga.pasos = numero($('oPasos').value) || null; carga.moverse = numero($('oMov').value) || null; carga.pisos = numero($('oPisos').value) || null;
+    if(!carga.pasos && !carga.moverse) return aviso('Poné los pasos o el Moverse');
+    txt = `🚶 ${carga.pasos ? fmt(carga.pasos) + ' pasos' : ''}${carga.moverse ? ' · 🔥 ' + fmt(carga.moverse) + ' kcal' : ''}`;
+    ['oPasos', 'oMov', 'oPisos'].forEach(i => $(i).value = '');
+  } else if(t === 'ejercicio'){
+    carga.minutos = numero($('oMin').value); if(!carga.minutos) return aviso('Poné los minutos');
+    carga.ejercicio = O.tipo; carga.notas = $('oNota').value.trim(); carga.kcal = kcalEjercicio();
+    txt = `🏃 ${O.tipo} ${carga.minutos} min (≈${fmt(carga.kcal)} kcal)${carga.notas ? ': ' + carga.notas : ''}`;
+    $('oMin').value = ''; $('oNota').value = ''; kcalEjercicio();
+  } else if(t === 'sueno'){
+    carga.acosto = $('oAcosto').value; carga.levanto = $('oLevanto').value;
+    if(!carga.acosto || !carga.levanto) return aviso('Poné las dos horas');
+    txt = `😴 ${carga.acosto} → ${carga.levanto}`;
+  } else {
+    carga.kg = numero($('oPeso').value); if(!(carga.kg > 25 && carga.kg < 350)) return aviso('Peso inválido');
+    txt = `⚖️ ${String(carga.kg).replace('.', ',')} kg`; $('oPeso').value = '';
+  }
+  carga.descripcion = txt;
+  guardarCola([{carga, estado: 'local'}, ...cola()]);
+  aviso('✅ ' + txt);
+  b.disabled = true;
+  try { await subirPendientes(); } finally { b.disabled = false; }
+});
 
 // ---------- arranque ----------
 $('cGuardar').onclick = async () => {
@@ -396,10 +527,10 @@ function arrancar(){
   llenarSelects(); pintarLista();
   ir(L.get('pestana', 'Gasto'));
   subirPendientes().then(revisarAplicados);
-  traerConfig().then(() => { llenarSelects(); if(!$('vComida').hidden && !Object.keys(C.cant).length) pintarComida(); pintarHoy(); }).catch(() => {});   // por si cambiaron cuentas en la PC
+  traerConfig().then(() => { llenarSelects(); if(!$('vComida').hidden){ if(!Object.keys(C.cant).length) pintarComida(); else totales(); } if(!$('vEnviados').hidden) pintarHoy(); }).catch(() => {});   // por si cambiaron cuentas en la PC
 }
 if(L.get('token') && L.get('clave') && CFG) arrancar(); else $('vConfig').hidden = false;
-document.addEventListener('visibilitychange', () => { if(!document.hidden && CFG && L.get('token')){ subirPendientes().then(revisarAplicados); traerConfig().then(pintarHoy).catch(() => {}); } });
+document.addEventListener('visibilitychange', () => { if(!document.hidden && CFG && L.get('token')){ subirPendientes().then(revisarAplicados); traerConfig().then(() => { if(!$('vEnviados').hidden) pintarHoy(); }).catch(() => {}); } });
 </script>
 </body>
 </html>
