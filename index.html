@@ -68,6 +68,9 @@
   .mic .pista{font-size:12px}
   .grande{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}
   .ok{color:var(--verde)}.mal{color:var(--rojo)}
+  #vInforme{position:fixed;inset:0;background:var(--fondo);z-index:20;display:flex;flex-direction:column}
+  #vInforme header{display:flex;gap:10px;align-items:center;padding:max(10px,env(safe-area-inset-top)) 12px 8px;border-bottom:1px solid var(--borde)}
+  #vInforme iframe{flex:1;border:0;width:100%;background:#fff}
   .mini{font-size:13px;color:var(--suave);text-align:center;margin-top:6px}
 </style>
 </head>
@@ -155,10 +158,15 @@
 
 <section id="vEnviados" hidden>
   <div id="cajaHoy"></div>
+  <div class="caja"><h2>📈 Informe de la semana <span class="pista" id="infCuando"></span></h2>
+    <p class="pista" style="margin-top:0">El mismo resumen de salud que arma la PC (semana, qué faltó, vitaminas por ventana, recetas). Viaja cifrado.</p>
+    <button id="bInforme">Ver informe</button></div>
   <div class="caja"><div class="pista" style="margin-bottom:4px">Últimas cargas</div><div id="lista"></div></div>
   <p class="pista" style="text-align:center">⏳ en el celu · ☁️ subido, esperando la PC · ✅ ya está en el balance<br>
     <a href="#" id="salir">Cambiar token o contraseña</a></p>
 </section>
+<div id="vInforme" hidden><header><button class="gris" id="cerrarInf" style="width:auto;padding:10px 14px">← Volver</button>
+  <span class="pista" id="infTitulo" style="flex:1"></span></header><iframe id="infMarco" sandbox="allow-scripts allow-popups"></iframe></div>
 <nav id="nav">
   <button data-v="Gasto"><i>💸</i>Gasto</button>
   <button data-v="Comida"><i>🍽️</i>Comida</button>
@@ -306,7 +314,7 @@ function ir(v){
   L.set('pestana', v);
   if(v === 'Comida') pintarComida();
   if(v === 'Otro') pintarOtro();
-  if(v === 'Enviados'){ pintarLista(); pintarHoy(); revisarAplicados(); }
+  if(v === 'Enviados'){ pintarLista(); pintarHoy(); pintarInfCuando(); revisarAplicados(); }
   scrollTo(0, 0);
 }
 $('nav').onclick = e => { const v = e.target.closest('button')?.dataset.v; if(v) ir(v); };
@@ -465,6 +473,27 @@ function pintarHoy(){
     <p class="pista" style="margin:8px 0 0">Aproximado: sale de tu tabla de alimentos. La PC después lo afina.</p></div>
   <div class="caja"><h2>🍽️ Comidas de hoy</h2>${d.comidas.length ? d.comidas.map(c => `<div class="pista">${esc((MOMS[c.m] || '').slice(0, 2))} ${esc(c.t)} · ${fmt(c.k)}${c.pend ? '+?' : ''} kcal ${c.pc ? '✅' : '⏳'}</div>`).join('') : '<div class="pista">Nada todavía.</div>'}</div>`;
 }
+
+// ---------- informe de la semana (lo arma la PC) ----------
+async function traerInforme(){
+  const j = await gh('informe.cif');
+  if(!j) throw new Error('La PC todavía no mandó el informe');
+  const plano = await Cifrado.descifrar(deB64(j.content), L.get('clave'));
+  const inf = JSON.parse(new TextDecoder().decode(plano));
+  try { L.set('informe', inf); } catch(e){}
+  return inf;
+}
+function pintarInfCuando(){ const i = L.get('informe', null); $('infCuando').textContent = i ? '(PC ' + i.cuando.slice(8, 10) + '/' + i.cuando.slice(5, 7) + ' ' + i.cuando.slice(11, 16) + ')' : ''; }
+$('bInforme').onclick = async () => {
+  let inf = L.get('informe', null);
+  $('bInforme').disabled = true; $('bInforme').textContent = '⏳ Trayendo…';
+  try { inf = await traerInforme(); } catch(e){ if(!inf){ aviso('⚠️ ' + e.message); return; } aviso('📴 Sin conexión: muestro el último guardado'); }
+  finally { $('bInforme').disabled = false; $('bInforme').textContent = 'Ver informe'; pintarInfCuando(); }
+  $('infTitulo').textContent = inf.titulo + ' · PC ' + inf.cuando.slice(11, 16);
+  $('infMarco').srcdoc = inf.html;
+  $('vInforme').hidden = false;
+};
+$('cerrarInf').onclick = () => { $('vInforme').hidden = true; $('infMarco').srcdoc = ''; };
 
 // ---------- otro: pasos, ejercicio, sueño, peso ----------
 const O = {tipo: ''};
