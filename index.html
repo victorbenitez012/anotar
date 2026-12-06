@@ -6,76 +6,94 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Anotar">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#181b22">
+<meta name="theme-color" content="#F4F6F3">
 <meta name="robots" content="noindex">
 <link rel="apple-touch-icon" href="icono.png">
 <title>Anotar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
 <style>
-  :root{--fondo:#181b22;--caja:#222632;--borde:#323848;--texto:#e8eaf0;--suave:#9aa3b5;--verde:#4fd18b;--rojo:#ff6b6b;--acento:#6ea8ff}
+  /* Diseño "Tu salud al día": claro / oscuro (automático según el celu, o elegido con el botón de arriba) */
+  :root{--fondo:#F4F6F3;--caja:#fff;--campo:#fff;--borde:#DDE3DF;--linea:#EDF0EE;--texto:#1B1F1D;--suave:#5B635E;
+        --verde:#2F7D5B;--verde2:#E3F0E9;--naranja:#C76B1E;--rojo:#C2410C;--acento:#2F7D5B;--sobre:#fff;--tip:#FFF4E8;--nav:#fff;--pista:#E4E9E5;color-scheme:light}
+  @media (prefers-color-scheme:dark){:root:not([data-tema="claro"]){--fondo:#0F1311;--caja:#1A201D;--campo:#141917;--borde:#2C3530;--linea:#242B27;--texto:#E8EDEA;
+        --suave:#9BA6A0;--verde:#5BC495;--verde2:#1F3329;--naranja:#E39A55;--rojo:#F07A5A;--acento:#5BC495;--sobre:#0B1A12;--tip:#2A2118;--nav:#151A17;--pista:#28302C;color-scheme:dark}}
+  :root[data-tema="oscuro"]{--fondo:#0F1311;--caja:#1A201D;--campo:#141917;--borde:#2C3530;--linea:#242B27;--texto:#E8EDEA;
+        --suave:#9BA6A0;--verde:#5BC495;--verde2:#1F3329;--naranja:#E39A55;--rojo:#F07A5A;--acento:#5BC495;--sobre:#0B1A12;--tip:#2A2118;--nav:#151A17;--pista:#28302C;color-scheme:dark}
   *{box-sizing:border-box}
-  body{margin:0;background:var(--fondo);color:var(--texto);font:17px/1.4 -apple-system,system-ui,sans-serif;
-       padding:max(14px,env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom))}
-  h1{font-size:20px;margin:4px 0 12px;display:flex;justify-content:space-between;align-items:center}
-  .caja{background:var(--caja);border:1px solid var(--borde);border-radius:14px;padding:14px;margin-bottom:12px}
-  textarea,input,select{width:100%;font:inherit;font-size:17px;color:var(--texto);background:var(--fondo);border:1px solid var(--borde);
-       border-radius:10px;padding:11px}
+  body{margin:0;background:var(--fondo);color:var(--texto);font:16px/1.45 Inter,-apple-system,system-ui,sans-serif;
+       padding:max(14px,env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom))}
+  .cabeza{display:flex;justify-content:space-between;align-items:flex-end;margin:6px 4px 14px}
+  h1{font-family:'Space Grotesk',Inter,sans-serif;font-size:28px;font-weight:700;margin:0;line-height:1.1}
+  .caja{background:var(--caja);border:1px solid var(--linea);border-radius:18px;padding:16px;margin-bottom:12px}
+  textarea,input,select{width:100%;font:inherit;font-size:17px;color:var(--texto);background:var(--campo);border:1px solid var(--borde);
+       border-radius:12px;padding:12px;min-height:48px}
+  input:focus,textarea:focus,select:focus{outline:2px solid var(--verde);outline-offset:0;border-color:transparent}
   textarea{min-height:84px;resize:none}
   label{display:block;font-size:13px;color:var(--suave);margin:10px 0 4px}
-  button{font:inherit;font-weight:600;border:0;border-radius:12px;padding:14px;width:100%;background:var(--acento);color:#0d1420}
-  button.gris{background:var(--borde);color:var(--texto)}
+  button{font:inherit;font-weight:600;border:0;border-radius:14px;padding:14px;width:100%;min-height:48px;background:var(--verde);color:var(--sobre);cursor:pointer}
+  button.gris{background:var(--pista);color:var(--texto)}
   button:disabled{opacity:.5}
-  .dos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  button:focus-visible{outline:2px solid var(--naranja);outline-offset:2px}
+  .dos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
   .tipo{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px}
-  .tipo button{padding:10px;background:var(--fondo);color:var(--suave);border:1px solid var(--borde)}
-  .tipo button.si{background:var(--rojo);color:#200}
-  .tipo button.si.ing{background:var(--verde);color:#021}
-  .monto{font-size:28px;font-weight:700;text-align:right}
+  .tipo button{padding:10px;background:var(--campo);color:var(--suave);border:1px solid var(--borde)}
+  .tipo button.si{background:var(--rojo);color:#fff;border-color:var(--rojo)}
+  .tipo button.si.ing{background:var(--verde);color:var(--sobre);border-color:var(--verde)}
+  .monto{font-family:'Space Grotesk',Inter,sans-serif;font-size:28px;font-weight:700;text-align:right}
   .pista{font-size:13px;color:var(--suave)}
-  .item{display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--borde);font-size:15px}
+  .item{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--linea);font-size:15px}
   .item:first-child{border-top:0}
   .item .t{flex:1;min-width:0}
   .item .t div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .item b.ing{color:var(--verde)}
-  .x{width:auto;padding:6px 10px;background:none;color:var(--suave);font-size:18px}
-  #aviso{position:fixed;left:14px;right:14px;bottom:calc(16px + env(safe-area-inset-bottom));background:#0d1420;border:1px solid var(--acento);
-         border-radius:12px;padding:12px;display:none;text-align:center}
-  a{color:var(--acento)}
+  .x{width:auto;min-height:40px;padding:6px 10px;background:none;color:var(--suave);font-size:18px}
+  #aviso{position:fixed;left:16px;right:16px;bottom:calc(92px + env(safe-area-inset-bottom));background:var(--texto);color:var(--fondo);
+         border-radius:14px;padding:13px;display:none;text-align:center;font-weight:500;z-index:30;box-shadow:0 8px 24px #0003}
+  a{color:var(--verde)}
   [hidden]{display:none!important}
-  body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
-  nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);background:#14171d;border-top:1px solid var(--borde);
-      padding:6px 6px max(8px,env(safe-area-inset-bottom));z-index:5}
-  nav button{background:none;color:var(--suave);font-size:12px;padding:6px 0;display:flex;flex-direction:column;align-items:center;gap:2px}
-  nav button i{font-style:normal;font-size:22px}
-  nav button.si{color:var(--acento);background:#6ea8ff1a}
-  #aviso{bottom:calc(84px + env(safe-area-inset-bottom))}
-  h2{font-size:15px;margin:0 0 8px;color:var(--suave);font-weight:600}
+  nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);background:var(--nav);border-top:1px solid var(--borde);
+      padding:6px 6px max(10px,env(safe-area-inset-bottom));z-index:5}
+  nav button{background:none;color:var(--suave);font-size:12px;font-weight:500;padding:6px 0;min-height:52px;display:flex;flex-direction:column;align-items:center;gap:3px;border-radius:12px}
+  nav button svg{width:23px;height:23px}
+  nav button.si{color:var(--verde);font-weight:600}
+  h2{font-size:15px;margin:0 0 10px;color:var(--texto);font-weight:600}
+  h2 .pista{font-weight:400}
   .chips{display:flex;flex-wrap:wrap;gap:6px}
-  .chips button{width:auto;padding:8px 12px;background:var(--fondo);color:var(--suave);border:1px solid var(--borde);font-size:15px;font-weight:500}
-  .chips button.si{background:var(--acento);color:#0d1420;border-color:var(--acento)}
-  .al{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--borde)}
+  .chips button{width:auto;min-height:40px;padding:8px 13px;border-radius:20px;background:var(--campo);color:var(--suave);border:1px solid var(--borde);font-size:14px;font-weight:500}
+  .chips button.si{background:var(--texto);color:var(--fondo);border-color:var(--texto)}
+  .al{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--linea)}
   .al:first-child{border-top:0}
-  .al .t{flex:1;font-size:15px;min-width:0}.al .t small{display:block;color:var(--suave);font-size:13px}
-  .al .n{width:34px;text-align:center;font-weight:700}
-  .al button{width:42px;height:42px;padding:0;border-radius:21px;background:var(--fondo);border:1px solid var(--borde);color:var(--texto);font-size:20px;flex:none}
+  .al .t{flex:1;font-size:15px;font-weight:500;min-width:0}.al .t small{display:block;color:var(--suave);font-size:12px;font-weight:400}
+  .al .n{width:30px;text-align:center;font-weight:700}
+  .al button{width:44px;height:44px;min-height:44px;padding:0;border-radius:22px;background:var(--campo);border:1px solid var(--borde);color:var(--texto);font-size:20px;flex:none}
+  .al button[data-mas]{background:var(--verde2);border-color:transparent;color:var(--verde)}
   .al.tiene .t{color:var(--verde)}
   .tot{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}
-  .tot b{display:block;font-size:24px;font-variant-numeric:tabular-nums}.tot span{font-size:13px;color:var(--suave)}
-  .rep{display:block;text-align:left;font-weight:500;font-size:15px;padding:10px 12px;margin-top:6px;background:var(--fondo);color:var(--texto);border:1px solid var(--borde)}
-  .rep small{color:var(--suave)}
-  .barra{height:8px;border-radius:4px;background:var(--fondo);overflow:hidden;margin-top:3px}
-  .barra i{display:block;height:100%;background:var(--acento)}
-  .mic{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;font-size:13px}
+  .tot b{display:block;font-family:'Space Grotesk',Inter,sans-serif;font-size:24px;font-variant-numeric:tabular-nums}.tot span{font-size:12px;color:var(--suave)}
+  .rep{display:block;text-align:left;font-weight:500;font-size:15px;padding:11px 13px;margin-top:6px;background:var(--campo);color:var(--texto);border:1px solid var(--borde)}
+  .rep small{color:var(--suave);font-weight:400}
+  .barra{height:8px;border-radius:4px;background:var(--pista);overflow:hidden;margin-top:4px}
+  .barra i{display:block;height:100%;background:var(--verde)}
+  .mic{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;font-size:13px}
   .mic .pista{font-size:12px}
-  .grande{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}
+  .grande{font-family:'Space Grotesk',Inter,sans-serif;font-size:40px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
   .ok{color:var(--verde)}.mal{color:var(--rojo)}
+  .tip{background:var(--tip)}
   #vInforme{position:fixed;inset:0;background:var(--fondo);z-index:20;display:flex;flex-direction:column}
   #vInforme header{display:flex;gap:10px;align-items:center;padding:max(10px,env(safe-area-inset-top)) 12px 8px;border-bottom:1px solid var(--borde)}
   #vInforme iframe{flex:1;border:0;width:100%;background:#fff}
   .mini{font-size:13px;color:var(--suave);text-align:center;margin-top:6px}
+  .redondo{width:44px;height:44px;min-height:44px;padding:0;border-radius:22px;background:var(--caja);border:1px solid var(--borde);color:var(--texto);display:flex;align-items:center;justify-content:center}
+  .sticky{position:sticky;bottom:calc(80px + env(safe-area-inset-bottom));z-index:3;box-shadow:0 -6px 20px #0000000f}
 </style>
 </head>
 <body>
-<h1>📝 Anotar <span class="pista" id="estado"></span></h1>
+<div class="cabeza">
+  <div><div class="pista" id="fechaHoy"></div><h1 id="titulo">Anotar</h1></div>
+  <div style="display:flex;gap:8px;align-items:center"><span class="pista" id="estado"></span>
+    <button class="redondo" id="bTema" aria-label="Cambiar entre modo claro y oscuro"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg></button></div>
+</div>
 
 <!-- configuración (una sola vez) -->
 <div id="vConfig" class="caja" hidden>
@@ -128,7 +146,7 @@
     <label>📷 Foto (opcional)</label><input id="cFoto" type="file" accept="image/*">
     <div class="pista" id="fotoInfo"></div>
   </div>
-  <div class="caja" style="position:sticky;bottom:calc(76px + env(safe-area-inset-bottom));z-index:3">
+  <div class="caja sticky">
     <div class="tot" id="tot"></div>
     <div class="mini" id="mini"></div>
     <div class="dos" style="margin-top:10px"><button class="gris" id="cLimpiar">Borrar</button><button id="cAnotar">✅ Anotar comida</button></div>
@@ -168,10 +186,10 @@
 <div id="vInforme" hidden><header><button class="gris" id="cerrarInf" style="width:auto;padding:10px 14px">← Volver</button>
   <span class="pista" id="infTitulo" style="flex:1"></span></header><iframe id="infMarco" sandbox="allow-scripts allow-popups"></iframe></div>
 <nav id="nav">
-  <button data-v="Gasto"><i>💸</i>Gasto</button>
-  <button data-v="Comida"><i>🍽️</i>Comida</button>
-  <button data-v="Otro"><i>🏃</i>Otro</button>
-  <button data-v="Enviados"><i>📊</i>Hoy</button>
+  <button data-v="Gasto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h15a3 3 0 0 1 3 3v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7l12-4v4M16 13h2"></path></svg>Gasto</button>
+  <button data-v="Comida"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11h16a8 8 0 0 1-16 0zM12 3v4M8 5v2M16 5v2"></path></svg>Comida</button>
+  <button data-v="Otro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"></path></svg>Movimiento</button>
+  <button data-v="Enviados"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle><path d="M12 8v4l3 2"></path></svg>Hoy</button>
 </nav>
 </div>
 <div id="aviso"></div>
@@ -312,6 +330,7 @@ function ir(v){
   for(const x of ['Gasto', 'Comida', 'Otro', 'Enviados']) $('v' + x).hidden = x !== v;
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('si', b.dataset.v === v));
   L.set('pestana', v);
+  $('titulo').textContent = {Gasto: 'Gasto', Comida: 'Cargar comida', Otro: 'Movimiento', Enviados: 'Hoy'}[v];
   if(v === 'Comida') pintarComida();
   if(v === 'Otro') pintarOtro();
   if(v === 'Enviados'){ pintarLista(); pintarHoy(); pintarInfCuando(); revisarAplicados(); }
@@ -331,7 +350,7 @@ function pintarComida(){
   $('momentos').innerHTML = Object.entries(MOMS).map(([k, t]) => `<button data-m="${k}" class="${C.mom === k ? 'si' : ''}">${t}</button>`).join('');
   const rep = (CFG && CFG.repetir) || [];
   $('cajaRep').hidden = !rep.length;
-  $('repetir').innerHTML = rep.slice(0, 4).map((r, i) => `<button class="rep" data-rep="${i}">${esc(MOMS[r.momento] || '').slice(0, 2)} ${esc(r.nombre)}<br>
+  $('repetir').innerHTML = rep.slice(0, 3).map((r, i) => `<button class="rep" data-rep="${i}">${esc(MOMS[r.momento] || '').slice(0, 2)} ${esc(r.nombre)}<br>
     <small>${Object.entries(r.items).filter(([k]) => k !== 'sal').map(([k, n]) => esc((AL().find(a => a[0] === k) || [k, k])[1]) + ' ×' + num(n)).join(', ')}</small></button>`).join('');
   pintarAlimentos();
 }
@@ -451,12 +470,12 @@ function pintarHoy(){
   const d = miDia(), o = d.obj;
   if(!o){ $('cajaHoy').innerHTML = '<div class="caja pista">Falta que la PC mande tus metas (prendé el balance un rato).</div>'; return; }
   const queda = d.meta - d.kcal, pc = (v, m) => Math.max(0, Math.min(100, Math.round(100 * v / m)));
-  const barra = (v, m, max) => `<div class="barra"><i style="width:${pc(v, m)}%;background:${max ? (v > m ? 'var(--rojo)' : 'var(--verde)') : (v >= m * .9 ? 'var(--verde)' : 'var(--acento)')}"></i></div>`;
+  const barra = (v, m, max) => `<div class="barra"><i style="width:${pc(v, m)}%;background:${max ? (v > m ? 'var(--rojo)' : 'var(--verde)') : (v >= m * .9 ? 'var(--verde)' : 'var(--naranja)')}"></i></div>`;
   const mm = ((CFG.salud || {}).micros_meta || []).map(([k, n, u, meta, max]) => ({k, n, u, meta, max, v: d.micros[k] || 0}))
              .sort((a, b) => (a.max - b.max) || (a.v / a.meta - b.v / b.meta));
   const sueno = d.sueno ? `😴 ${esc(d.sueno.acosto)} → ${esc(d.sueno.levanto)}${d.sueno.horas ? ' (' + String(d.sueno.horas).replace('.', ',') + ' h)' : ''}` : '';
   $('cajaHoy').innerHTML = `<div class="caja">
-    <h2>📊 Hoy ${d.viejo ? '<span class="pista">(la PC todavía no mandó lo de hoy: cuenta solo lo del celu)</span>' : ''}</h2>
+    ${d.viejo ? '<p class="pista" style="margin:0 0 6px">La PC todavía no mandó lo de hoy: cuenta solo lo del celu.</p>' : ''}
     <div style="display:flex;justify-content:space-between;align-items:baseline"><span class="grande">${fmt(d.kcal)}${d.pend ? '<span class="pista">+?</span>' : ''}</span>
       <span class="pista">de ${fmt(d.meta)} kcal${d.ejercicio ? ` (${fmt(o.kcal)} + ${fmt(d.ejercicio)} de ejercicio)` : ''}</span></div>
     ${barra(d.kcal, d.meta, true)}
@@ -465,9 +484,12 @@ function pintarHoy(){
     <div class="dos" style="margin-top:12px">
       <div>🥩 Proteína <b>${fmt(d.proteina)}</b>/${o.proteina} g${barra(d.proteina, o.proteina)}</div>
       <div>🌾 Fibra <b>${fmt(d.fibra)}</b>/${o.fibra} g${barra(d.fibra, o.fibra)}</div></div>
-    ${d.proteina < o.proteina * .85 ? `<p class="pista" style="margin:8px 0 0">Te faltan ≈ ${fmt(o.proteina - d.proteina)} g de proteína (≈ ${fmt((o.proteina - d.proteina) / .29)} g de carne o ${Math.ceil((o.proteina - d.proteina) / 6.3)} huevos).</p>` : ''}
     <p class="pista" style="margin:8px 0 0">${[d.pasos ? '🚶 ' + fmt(d.pasos) + ' pasos' : '', d.moverse ? '🔥 Moverse ' + fmt(d.moverse) : '', sueno].filter(Boolean).join(' · ') || 'Sin pasos ni sueño cargados hoy.'}</p>
   </div>
+  ${(() => { const f = [];
+    if(d.proteina < o.proteina * .85) f.push(`Te faltan ≈ ${fmt(o.proteina - d.proteina)} g de proteína: ≈ ${fmt((o.proteina - d.proteina) / .29)} g de carne o pollo, o ${Math.ceil((o.proteina - d.proteina) / 6.3)} huevos.`);
+    if(d.fibra < o.fibra * .7) f.push(`Para la fibra (${fmt(d.fibra)} de ${o.fibra} g): una manzana, una banana o pan con salvado.`);
+    return f.length ? `<div class="caja tip"><h2>Para completar el día</h2><div style="font-size:14px">${f.join('<br>')}</div></div>` : ''; })()}
   <div class="caja"><h2>💊 Vitaminas y minerales de hoy <span class="pista">(lo más bajo arriba)</span></h2>
     <div class="mic">${mm.map(m => `<div>${esc(m.n)} <span class="pista">${m.max ? 'máx. ' : ''}${Math.round(100 * m.v / m.meta)}%</span>${barra(m.v, m.meta, m.max)}</div>`).join('')}</div>
     <p class="pista" style="margin:8px 0 0">Aproximado: sale de tu tabla de alimentos. La PC después lo afina.</p></div>
@@ -540,6 +562,21 @@ document.querySelectorAll('[data-otro]').forEach(b => b.onclick = async () => {
   b.disabled = true;
   try { await subirPendientes(); } finally { b.disabled = false; }
 });
+
+// ---------- tema claro / oscuro ----------
+function ponerTema(t){
+  if(t === 'auto') document.documentElement.removeAttribute('data-tema'); else document.documentElement.dataset.tema = t;
+  const oscuro = t === 'oscuro' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.querySelector('meta[name=theme-color]').content = oscuro ? '#0F1311' : '#F4F6F3';
+}
+ponerTema(L.get('tema', 'auto'));
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => ponerTema(L.get('tema', 'auto')));
+$('bTema').onclick = () => {
+  const sig = {auto: 'claro', claro: 'oscuro', oscuro: 'auto'}[L.get('tema', 'auto')];
+  L.set('tema', sig); ponerTema(sig);
+  aviso({auto: 'Tema automático (como el celu)', claro: 'Modo claro', oscuro: 'Modo oscuro'}[sig], 1500);
+};
+$('fechaHoy').textContent = new Date().toLocaleDateString('es-AR', {weekday: 'long', day: 'numeric', month: 'long'}).replace(/^./, c => c.toUpperCase());
 
 // ---------- arranque ----------
 $('cGuardar').onclick = async () => {
